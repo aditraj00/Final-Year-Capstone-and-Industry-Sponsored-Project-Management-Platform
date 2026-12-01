@@ -1,0 +1,14 @@
+{% extends 'teams/base.html' %}
+{% block title %}Create a Team{% endblock %}
+{% block breadcrumb %}Create a Team{% endblock %}
+{% block content %}
+<section class="team-page-heading"><div><p class="eyebrow">GET STARTED</p><h1>Create a team</h1><p>Start your collaboration space. You’ll be the team leader.</p></div><a class="back-link" href="{% url 'teams:my_team' %}">← Back to My Team</a></section>
+<div class="form-layout"><section class="panel create-panel"><div class="section-heading"><div><h2>Team details</h2><p>Choose a name that reflects your group’s shared vision.</p></div></div>
+    <form method="post" class="team-form" novalidate>{% csrf_token %}
+        <div class="field-group"><label for="team-name">Team name <span>*</span></label><input id="team-name" name="name" type="text" maxlength="120" required autofocus value="{{ request.POST.name|default:'' }}" placeholder="e.g. Tomorrow's Innovators"><small>Up to 120 characters.</small></div>
+        <div class="field-group"><label for="team-description">Team description <span class="optional">Optional</span></label><textarea id="team-description" name="description" rows="5" maxlength="1000" aria-describedby="description-help description-count" placeholder="What are you excited to work on together?">{{ request.POST.description|default:'' }}</textarea><div class="field-help-row"><small id="description-help">Give classmates a sense of your team’s focus.</small><small id="description-count" aria-live="polite">0 / 1,000</small></div></div>
+        <div class="team-info-note"><span>♧</span><p>Your team starts with a maximum capacity of <b>5 students</b>. You’ll automatically be added as the leader.</p></div>
+        <div class="form-actions"><a class="text-button" href="{% url 'teams:my_team' %}">Cancel</a><button class="primary-button" type="submit">Create team <span>→</span></button></div>
+    </form>
+</section><aside class="panel create-aside"><div class="aside-icon">✦</div><h2>Good teams make great things.</h2><p>After creating your team, you can invite classmates to join and keep track of updates in one place.</p><ul><li>Invite up to 4 classmates</li><li>Manage membership together</li><li>Keep a record of team activity</li></ul></aside></div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends 'marketplace/base.html' %}
+{% block title %}Project Marketplace{% endblock %}
+{% block breadcrumb %}Browse Projects{% endblock %}
+{% block content %}
+<section class="market-heading">
+    <div><p class="market-eyebrow">CAPSTONE OPPORTUNITIES</p><h1>Project Marketplace</h1><p>Discover project opportunities and find the right challenge for your final-year capstone.</p></div>
+</section>
+<form class="filter-panel" method="get" action="{% url 'marketplace:browse' %}">
+    <div class="filter-search"><label class="sr-only" for="projectSearch">Search projects</label><span aria-hidden="true">⌕</span><input id="projectSearch" type="search" name="q" value="{{ query }}" placeholder="Search projects, problem statements or technologies"><button class="market-button" type="submit">Search</button></div>
+    <div class="filter-grid">
+        <label>Category<select name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category.slug }}" {% if selected.category == category.slug %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label>
+        <label>Project type<select name="type"><option value="">All types</option>{% for value,label in project_type_choices %}<option value="{{ value }}" {% if selected.type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label>Difficulty<select name="difficulty"><option value="">All levels</option>{% for value,label in difficulty_choices %}<option value="{{ value }}" {% if selected.difficulty == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label>Technology<select name="technology"><option value="">All technologies</option>{% for technology in technologies %}<option value="{{ technology.slug }}" {% if selected.technology == technology.slug %}selected{% endif %}>{{ technology.name }}</option>{% endfor %}</select></label>
+        <label>Team size<select name="team_size"><option value="">Any team size</option>{% for size in team_sizes %}<option value="{{ size }}" {% if selected.team_size == size %}selected{% endif %}>{{ size }} students</option>{% endfor %}</select></label>
+        <label>Deadline<select name="deadline"><option value="">Any deadline</option><option value="open" {% if selected.deadline == 'open' %}selected{% endif %}>Open or no deadline</option><option value="expired" {% if selected.deadline == 'expired' %}selected{% endif %}>Deadline passed</option><option value="none" {% if selected.deadline == 'none' %}selected{% endif %}>No deadline set</option></select></label>
+        <label>Application status<select name="availability"><option value="">All published opportunities</option><option value="open" {% if selected.availability == 'open' %}selected{% endif %}>Accepting future applications</option><option value="closed" {% if selected.availability == 'closed' %}selected{% endif %}>Deadline passed</option></select></label>
+        <label>Sort by<select name="sort"><option value="newest" {% if selected.sort == 'newest' %}selected{% endif %}>Newest first</option><option value="oldest" {% if selected.sort == 'oldest' %}selected{% endif %}>Oldest first</option><option value="deadline" {% if selected.sort == 'deadline' %}selected{% endif %}>Deadline soonest</option><option value="title" {% if selected.sort == 'title' %}selected{% endif %}>Alphabetical</option></select></label>
+    </div>
+    <div class="filter-actions"><span>{{ page_obj.paginator.count }} opportunit{{ page_obj.paginator.count|pluralize:"y,ies" }} found</span><div><a class="market-text-link" href="{% url 'marketplace:browse' %}">Clear filters</a><button class="filter-apply" type="submit">Apply filters</button></div></div>
+</form>
+{% if projects %}
+    <div class="project-grid">
+    {% for project in projects %}
+        <article class="project-card">
+            <div class="project-card-top"><span class="category-pill">{{ project.category.name }}</span><span class="difficulty-pill difficulty-{{ project.difficulty_level|lower }}">{{ project.get_difficulty_level_display }}</span></div>
+            <h2><a href="{% url 'marketplace:detail' project.slug %}">{{ project.title }}</a></h2>
+            <p class="project-card-description">{{ project.short_description }}</p>
+            <div class="project-tags">{% for tag in project.technologies.all|slice:":4" %}<span>{{ tag.name }}</span>{% empty %}<span class="tag-muted">Technology flexible</span>{% endfor %}</div>
+            <div class="project-card-meta"><span>{{ project.get_project_type_display }}</span><span>{{ project.team_size_min }}–{{ project.team_size_max }} students</span><span>{% if project.expected_duration %}{{ project.expected_duration }}{% else %}Duration flexible{% endif %}</span></div>
+            <div class="project-card-footer"><span>By {{ project.created_by.get_full_name|default:project.created_by.username }}</span><a class="market-text-link" href="{% url 'marketplace:detail' project.slug %}">View details <span aria-hidden="true">→</span></a></div>
+            {% if not project.accepts_applications %}<p class="deadline-note">Applications are closed{% if project.submission_deadline %} · deadline passed{% endif %}</p>{% elif project.submission_deadline %}<p class="deadline-note">Apply by {{ project.submission_deadline|date:"M j, Y" }}</p>{% endif %}
+        </article>
+    {% endfor %}
+    </div>
+    {% if page_obj.paginator.num_pages > 1 %}<nav class="pagination" aria-label="Marketplace pages"><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a href="?{% if preserved_query %}{{ preserved_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a href="?{% if preserved_query %}{{ preserved_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
+{% else %}
+    <section class="market-empty"><span aria-hidden="true">◇</span><h2>No matching opportunities</h2><p>Try changing your search or filters. New capstone opportunities will appear here as they are published.</p><a class="market-button" href="{% url 'marketplace:browse' %}">View all projects</a></section>
+{% endif %}
+{% endblock %}

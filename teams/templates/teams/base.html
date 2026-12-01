@@ -1,0 +1,52 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#172554">
+    <title>{% block title %}Team Formation{% endblock %} | CapstoneHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'accounts/css/student_dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'teams/css/teams.css' %}">
+</head>
+<body>
+<div class="app-shell">
+    <div class="mobile-scrim" id="mobileScrim"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <a class="brand" href="{% url 'accounts:student_dashboard' %}"><span class="brand-mark">C</span><span class="brand-name">Capstone<span>Hub</span></span></a>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="side-nav">
+            <a class="nav-link" href="{% url 'accounts:student_dashboard' %}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'my_team' or request.resolver_match.url_name == 'create_team' or request.resolver_match.url_name == 'find_students' %}active{% endif %}" href="{% url 'teams:my_team' %}" {% if request.resolver_match.url_name == 'my_team' or request.resolver_match.url_name == 'create_team' or request.resolver_match.url_name == 'find_students' %}aria-current="page"{% endif %}><span class="nav-icon">♧</span><span>Team Formation</span></a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'invitations' or request.resolver_match.url_name == 'invitation_action' %}active{% endif %}" href="{% url 'teams:invitations' %}" {% if request.resolver_match.url_name == 'invitations' %}aria-current="page"{% endif %}><span class="nav-icon">✉</span><span>Invitations</span></a>
+            <a class="nav-link {% if request.resolver_match.url_name == 'activity' %}active{% endif %}" href="{% url 'teams:activity' %}" {% if request.resolver_match.url_name == 'activity' %}aria-current="page"{% endif %}><span class="nav-icon">◷</span><span>Team Activity</span></a>
+        </nav>
+        <div class="sidebar-bottom"><div class="help-card"><span class="help-icon">?</span><div><b>Need a hand?</b><p>Your coordinator can help you get started.</p><a href="mailto:coordinator@capstonehub.edu">Get support <span>↗</span></a></div></div>
+            <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="logout-button" type="submit"><span class="nav-icon">↪</span><span class="logout-label">Sign out</span></button></form>
+        </div>
+        <button class="collapse-button" id="collapseSidebar" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">‹</button>
+    </aside>
+    <main class="main-area">
+        <header class="topbar">
+            <div class="topbar-left"><button class="icon-button menu-button" id="mobileMenu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="breadcrumbs"><a href="{% url 'accounts:student_dashboard' %}">Workspace</a><span class="crumb-separator">/</span><b>{% block breadcrumb %}Team Formation{% endblock %}</b></div></div>
+            <div class="topbar-actions"><a class="topbar-invitations" href="{% url 'teams:invitations' %}">Invitations</a><span class="avatar">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</span><span class="topbar-user">{{ request.user.get_full_name|default:request.user.username }}</span></div>
+        </header>
+        <div class="page-content team-page">
+            {% if messages %}<div class="team-messages" aria-live="polite">{% for message in messages %}<div class="team-message {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+            {% block content %}{% endblock %}
+            <footer class="page-footer"><span>© 2026 CapstoneHub</span><span>Build something great together.</span></footer>
+        </div>
+    </main>
+</div>
+<dialog class="confirm-dialog" id="confirmDialog" role="alertdialog" aria-labelledby="confirmDialogTitle" aria-describedby="confirmDialogMessage">
+    <form method="dialog" class="confirm-dialog-close-form"><button class="confirm-close" type="submit" aria-label="Close confirmation dialog">×</button></form>
+    <span class="confirm-dialog-icon" aria-hidden="true">!</span>
+    <h2 id="confirmDialogTitle">Please confirm</h2>
+    <p id="confirmDialogMessage">Are you sure you want to continue?</p>
+    <div class="confirm-dialog-actions"><button class="secondary-button" id="confirmCancel" type="button">Cancel</button><button class="danger-button" id="confirmProceed" type="button">Continue</button></div>
+</dialog>
+<script src="{% static 'accounts/js/student_dashboard.js' %}" defer></script>
+<script src="{% static 'teams/js/teams.js' %}" defer></script>
+</body>
+</html>

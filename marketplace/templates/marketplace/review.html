@@ -1,0 +1,27 @@
+{% extends 'marketplace/base.html' %}
+{% block title %}Review {{ project.title }}{% endblock %}
+{% block breadcrumb %}Review Submission{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'marketplace:manage' %}">← Back to submissions</a>
+<section class="review-header"><div><p class="market-eyebrow">SUBMISSION REVIEW</p><h1>{{ project.title }}</h1><p>{{ project.short_description }}</p></div><span class="status-pill status-{{ project.status|lower }}">{% if project.status == 'PENDING_APPROVAL' and project.approved_at %}Approved · ready to publish{% else %}{{ project.get_status_display }}{% endif %}</span></section>
+<div class="review-layout"><article class="review-content">
+    <div class="review-meta"><span>{{ project.get_project_type_display }}</span><span>{{ project.category.name }}</span><span>{{ project.get_difficulty_level_display }}</span><span>Submitted by {{ project.created_by.get_full_name|default:project.created_by.username }}</span></div>
+    <section class="detail-section"><h2>Project overview</h2>{% if project.detailed_description %}<p>{{ project.detailed_description|linebreaksbr }}</p>{% else %}<p>{{ project.short_description }}</p>{% endif %}</section>
+    <section class="detail-section"><h2>Problem statement</h2><p>{{ project.problem_statement|linebreaksbr }}</p></section>
+    {% if project.proposed_solution %}<section class="detail-section"><h2>Proposed solution</h2><p>{{ project.proposed_solution|linebreaksbr }}</p></section>{% endif %}
+    {% if project.objectives %}<section class="detail-section"><h2>Objectives</h2><p>{{ project.objectives|linebreaksbr }}</p></section>{% endif %}
+    <section class="detail-section"><h2>Team and timing</h2><p>{{ project.team_size_min }}–{{ project.team_size_max }} students · {{ project.expected_duration|default:"Duration not specified" }}{% if project.submission_deadline %} · deadline {{ project.submission_deadline|date:"M j, Y" }}{% endif %}</p></section>
+    <section class="detail-section"><h2>Technologies</h2><div class="project-tags detail-tags">{% for tech in project.technologies.all %}<span>{{ tech.name }}</span>{% empty %}<span class="tag-muted">None listed</span>{% endfor %}</div></section>
+    {% if project.required_skills %}<section class="detail-section"><h2>Required skills</h2><p>{{ project.required_skills|linebreaksbr }}</p></section>{% endif %}
+    {% if project.prerequisites %}<section class="detail-section"><h2>Prerequisites</h2><p>{{ project.prerequisites|linebreaksbr }}</p></section>{% endif %}
+    {% if project.deliverables %}<section class="detail-section"><h2>Expected deliverables</h2><p>{{ project.deliverables|linebreaksbr }}</p></section>{% endif %}
+</article>
+<aside class="review-actions-card"><h2>Coordinator actions</h2><p>Changing submission status affects whether students can discover this opportunity.</p>
+    {% if project.status == 'PENDING_APPROVAL' %}
+        {% if project.approved_at %}<form method="post" data-confirm="Publish this approved opportunity to the student marketplace?">{% csrf_token %}<button class="market-button full-button" name="action" value="publish">Publish opportunity</button></form>{% else %}<form method="post">{% csrf_token %}<button class="market-button full-button" name="action" value="approve">Approve submission</button></form><form method="post" data-confirm="Reject this submission? It will not be visible to students.">{% csrf_token %}<button class="danger-button full-button" name="action" value="reject">Reject submission</button></form>{% endif %}
+    {% elif project.status == 'PUBLISHED' %}<form method="post" data-confirm="Close this opportunity? Students will no longer be able to apply in the future application workflow.">{% csrf_token %}<button class="button-outline full-button" name="action" value="close">Close opportunity</button></form>
+    {% elif project.status == 'CLOSED' %}<form method="post" data-confirm="Archive this closed opportunity?">{% csrf_token %}<button class="button-outline full-button" name="action" value="archive">Archive opportunity</button></form>
+    {% else %}<p class="status-hint">No workflow actions are available for this status.</p>{% endif %}
+    <a class="market-text-link" href="{% url 'marketplace:manage' %}">Back to all submissions</a>
+</aside></div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends 'marketplace/base.html' %}
+{% block title %}Apply with your team{% endblock %}
+{% block breadcrumb %}Apply with Team{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'marketplace:detail' project.slug %}">← Back to project</a>
+<section class="market-heading"><div><p class="market-eyebrow">TEAM APPLICATION</p><h1>Apply with your team</h1><p>Introduce your team and share how you would approach this opportunity.</p></div></section>
+<div class="application-form-layout"><article class="application-form-card">
+    <div class="application-project-summary"><span class="category-pill">{{ project.category.name }}</span><h2>{{ project.title }}</h2><p>{{ project.short_description }}</p></div>
+    {% if existing_application and existing_application.status == 'SUBMITTED' or existing_application and existing_application.status == 'UNDER_REVIEW' or existing_application and existing_application.status == 'ACCEPTED' %}<div class="application-notice"><strong>Your team has already applied</strong><span>Current status: {{ existing_application.get_status_display }}.</span><a class="market-text-link" href="{% url 'marketplace:application_detail' existing_application.pk %}">View application</a></div>
+    {% elif not application_eligible %}<div class="application-notice closed-notice"><strong>Your team cannot apply yet</strong><span>{{ application_reason }}</span>{% if team_membership and not is_team_leader %}<span>Ask {{ team_membership.team.leader.get_full_name|default:team_membership.team.leader.username }} to submit the application.</span>{% endif %}</div>
+    {% else %}
+        {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="applying-team-card"><div><span class="market-eyebrow">APPLYING AS</span><h2>{{ team_membership.team.name }}</h2><p>{{ team_members|length }} active team members · led by you</p></div><div class="applying-team-members">{% for member in team_members %}<span title="{{ member.user.get_full_name|default:member.user.username }}">{{ member.user.first_name|default:member.user.username|slice:":1"|upper }}</span>{% endfor %}</div></div>
+        <form method="post" class="application-form" novalidate>{% csrf_token %}
+            {% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true"> *</span>{% endif %}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<span class="field-error">{{ error }}</span>{% endfor %}</div>{% endfor %}
+            <div class="form-footer"><a class="market-text-link" href="{% url 'marketplace:detail' project.slug %}">Cancel</a><button class="market-button" type="submit">Submit team application <span aria-hidden="true">→</span></button></div>
+        </form>
+    {% endif %}
+</article><aside class="application-guidance"><span class="aside-icon">✦</span><h2>Make your application count</h2><p>Explain what interests your team and the strengths you would bring to this challenge.</p><ul><li>Connect your team skills to the opportunity.</li><li>Describe a thoughtful first approach.</li><li>Only your team leader can submit.</li></ul><div class="team-requirement-note">This project is designed for teams of {{ project.team_size_min }}–{{ project.team_size_max }} students.</div></aside></div>
+{% endblock %}

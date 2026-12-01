@@ -1,0 +1,65 @@
+# Stage 6: Faculty Supervision and Project Progress Management
+
+## Chunk 1 — Backend foundation
+
+This chunk adds the supervision data model, transactional service operations, admin registration, and backend tests. It reuses the existing `accounts.User`, `teams.Team`/`TeamMember`, and `marketplace.ProjectApplication` models. No dashboard or browser workflow is included yet; those are part of Stage 6, Chunk 2.
+
+## Models and relationships
+
+- `FacultyAssignment` records a faculty supervisor, coordinator, team, project, and the accepted `ProjectApplication` that authorized the assignment. `ACTIVE`, `COMPLETED`, and `CANCELLED` statuses preserve assignment history. A partial unique constraint permits one active primary assignment per team.
+- `SupervisionMeeting` belongs to an assignment and stores its title, agenda, time, mode, location or online link, status, and creator. Meeting mode and status are checked at the database layer; model validation requires a location or link appropriate to the selected mode.
+- `MeetingNote` records discussion summary, decisions, concerns, recorder, and timestamp. Notes are append-only through the service API; the admin is read-only for notes.
+- `MeetingActionItem` belongs to a meeting and records the assigned student, due date, status, description, completion note, and completion timestamp. Model validation requires an active member of the assigned team. `is_overdue` is derived from the due date and current status; no completion percentage is calculated.
+
+The assignment stores team and project foreign keys as well as the accepted application so direct access and reporting remain convenient. Model validation verifies that the three relationships agree. Service operations lock the application or affected supervision row when changing workflow state.
+
+## Business rules and permissions
+
+- Only an authenticated coordinator can create, complete, or cancel faculty assignments through the service layer.
+- The supervisor must be a faculty user, and the linked application must be accepted.
+- Reassignment preserves the previous row: a coordinator closes the active assignment before creating its replacement.
+- Only the assigned faculty member can schedule meetings, record notes, and assign action items. Coordinators can close scheduled meetings.
+- Students can update action-item status and completion notes only for tasks assigned to them. Faculty assigned to the project and coordinators can also update them.
+- `assignments_for_user()`, `meetings_for_user()`, and `action_items_for_user()` provide role-scoped querysets for the view layer. Sponsors and examiners receive no supervision records.
+
+All user-facing access in the upcoming UI chunk must use these service operations and scoped query helpers. Direct Django admin access remains a staff-level administrative capability.
+
+## Service API
+
+`supervision/services.py` provides:
+
+- `assign_faculty()` and `close_assignment()` for coordinator assignment history.
+- `schedule_meeting()`, `update_meeting_status()`, and `record_meeting_note()` for meeting workflows.
+- `create_action_item()` and `update_action_item()` for task assignment and progress.
+- Role-scoped assignment, meeting, and action-item query functions.
+
+## URLs and UI status
+
+No supervision URLs or templates are added in Chunk 1. Faculty, coordinator, and student dashboards, meeting pages, and action-item pages are planned for Chunk 2.
+
+## Migration and important files
+
+- `supervision/models.py` — assignment, meeting, note, and action-item schema.
+- `supervision/services.py` — transactional operations and authorization.
+- `supervision/admin.py` — staff administration, with meeting notes read-only.
+- `supervision/tests.py` — model/service rules, assignment uniqueness/history, role checks, meeting validation, notes, action items, and scoped queries.
+- `supervision/migrations/0001_initial.py` — initial schema.
+- `config/settings.py` — registers the `supervision` app.
+
+## Verification
+
+Commands run from the `CapstoneHub` directory:
+
+```powershell
+.\venv\Scripts\python.exe manage.py check
+.\venv\Scripts\python.exe manage.py makemigrations --check --dry-run
+.\venv\Scripts\python.exe manage.py test supervision teams marketplace --keepdb
+```
+
+Results: Django system checks passed; migration consistency reported no pending changes; all 113 supervision, teams, and marketplace tests passed using the existing PostgreSQL test database.
+
+## Remaining work and limitations
+
+- Chunk 2 must add forms, views, URLs, templates, and role-specific dashboard navigation.
+- Chunk 3 must perform cross-module integration review and add any missing permission and workflow edge-case tests.
+- This chunk does not add database triggers for role consistency. Role and cross-model relationship rules are enforced by model validation and service-layer authorization; application writes must use the service API.

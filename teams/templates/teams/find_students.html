@@ -1,0 +1,12 @@
+{% extends 'teams/base.html' %}
+{% block title %}Find Students{% endblock %}
+{% block breadcrumb %}Find Students{% endblock %}
+{% block content %}
+<section class="team-page-heading"><div><p class="eyebrow">GROW YOUR TEAM</p><h1>Find students</h1><p>Search for classmates to invite to <b>{{ team.name }}</b>.</p></div><a class="back-link" href="{% url 'teams:my_team' %}">← Back to My Team</a></section>
+<section class="panel search-students-panel"><form method="get" class="student-search" id="studentSearchForm"><label for="student-search">Search by name, username or email</label><div class="search-control"><span aria-hidden="true">⌕</span><input id="student-search" type="search" name="q" maxlength="100" value="{{ query }}" placeholder="Try a name or email address"><button class="search-clear" id="clearStudentSearch" type="button" aria-label="Clear search" {% if not query %}hidden{% endif %}>×</button><button class="primary-button" type="submit">Search</button></div></form>
+    <div class="student-results-heading"><h2>Eligible students</h2><span>{{ students.paginator.count }} found</span></div>
+    {% for student in students %}<article class="student-result"><span class="member-avatar">{{ student.first_name|default:student.username|slice:":1"|upper }}</span><div class="member-copy"><b>{{ student.get_full_name|default:student.username }}</b><span>{{ student.username }}</span></div><form method="post">{% csrf_token %}<input type="hidden" name="student_id" value="{{ student.id }}"><button class="outline-button invite-button" type="submit">＋ Invite</button></form></article>
+    {% empty %}<div class="list-empty"><span>⌕</span><b>{% if query %}No eligible students found{% else %}No students to show{% endif %}</b><p>Students already on an active team and teammates are not included in results.</p></div>{% endfor %}
+    {% if students.has_other_pages %}<nav class="pagination" aria-label="Student result pages">{% if students.has_previous %}<a href="?q={{ query|urlencode }}&page={{ students.previous_page_number }}">← Previous</a>{% endif %}<span>Page {{ students.number }} of {{ students.paginator.num_pages }}</span>{% if students.has_next %}<a href="?q={{ query|urlencode }}&page={{ students.next_page_number }}">Next →</a>{% endif %}</nav>{% endif %}
+</section>
+{% endblock %}

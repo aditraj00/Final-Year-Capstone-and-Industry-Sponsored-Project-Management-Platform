@@ -1,0 +1,62 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#172554">
+    <title>{% block title %}Project Marketplace{% endblock %} | CapstoneHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'accounts/css/student_dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'marketplace/css/marketplace.css' %}">
+</head>
+<body>
+<div class="app-shell">
+    <div class="mobile-scrim" id="mobileScrim"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <a class="brand" href="{% if request.user.role == 'STUDENT' %}{% url 'accounts:student_dashboard' %}{% elif request.user.role == 'FACULTY' %}{% url 'accounts:faculty_dashboard' %}{% elif request.user.role == 'SPONSOR' %}{% url 'accounts:sponsor_dashboard' %}{% else %}{% url 'accounts:coordinator_dashboard' %}{% endif %}"><span class="brand-mark">C</span><span class="brand-name">Capstone<span>Hub</span></span></a>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="side-nav">
+            {% if request.user.role == 'STUDENT' %}
+                <a class="nav-link" href="{% url 'accounts:student_dashboard' %}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'browse' or request.resolver_match.url_name == 'detail' %}active{% endif %}" href="{% url 'marketplace:browse' %}" {% if request.resolver_match.url_name == 'browse' or request.resolver_match.url_name == 'detail' %}aria-current="page"{% endif %}><span class="nav-icon">◇</span><span>Browse Projects</span></a>
+                <a class="nav-link" href="{% url 'teams:my_team' %}"><span class="nav-icon">♧</span><span>Team Formation</span></a>
+            {% elif request.user.role == 'FACULTY' %}
+                <a class="nav-link" href="{% url 'accounts:faculty_dashboard' %}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'my_projects' %}active{% endif %}" href="{% url 'marketplace:my_projects' %}"><span class="nav-icon">▤</span><span>My Projects</span></a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'create' %}active{% endif %}" href="{% url 'marketplace:create' %}"><span class="nav-icon">＋</span><span>Submit Project</span></a>
+            {% elif request.user.role == 'SPONSOR' %}
+                <a class="nav-link" href="{% url 'accounts:sponsor_dashboard' %}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'my_projects' %}active{% endif %}" href="{% url 'marketplace:my_projects' %}"><span class="nav-icon">▤</span><span>My Submissions</span></a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'create' %}active{% endif %}" href="{% url 'marketplace:create' %}"><span class="nav-icon">＋</span><span>Submit Sponsored Project</span></a>
+            {% elif request.user.role == 'COORDINATOR' %}
+                <a class="nav-link" href="{% url 'accounts:coordinator_dashboard' %}"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'manage' or request.resolver_match.url_name == 'review' %}active{% endif %}" href="{% url 'marketplace:manage' %}"><span class="nav-icon">▤</span><span>Manage Marketplace</span></a>
+            {% endif %}
+            {% if request.user.role == 'STUDENT' %}
+                <a class="nav-link {% if request.resolver_match.url_name == 'my_applications' or request.resolver_match.url_name == 'application_detail' %}active{% endif %}" href="{% url 'marketplace:my_applications' %}"><span class="nav-icon">▤</span><span>My Applications</span></a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'team_applications' %}active{% endif %}" href="{% url 'marketplace:team_applications' %}"><span class="nav-icon">♧</span><span>Team Applications</span></a>
+            {% elif request.user.role == 'FACULTY' or request.user.role == 'SPONSOR' %}
+                <a class="nav-link {% if request.resolver_match.url_name == 'manage_applications' or request.resolver_match.url_name == 'review_application' %}active{% endif %}" href="{% url 'marketplace:manage_applications' %}"><span class="nav-icon">▧</span><span>Applications</span></a>
+            {% elif request.user.role == 'COORDINATOR' %}
+                <a class="nav-link {% if request.resolver_match.url_name == 'manage_applications' or request.resolver_match.url_name == 'review_application' %}active{% endif %}" href="{% url 'marketplace:manage_applications' %}"><span class="nav-icon">▧</span><span>Manage Applications</span></a>
+            {% endif %}
+        </nav>
+        <div class="sidebar-bottom">
+            <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="logout-button" type="submit"><span class="nav-icon">↪</span><span class="logout-label">Sign out</span></button></form>
+        </div>
+        <button class="collapse-button" id="collapseSidebar" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">‹</button>
+    </aside>
+    <main class="main-area">
+        <header class="topbar"><div class="topbar-left"><button class="icon-button menu-button" id="mobileMenu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="breadcrumbs"><a href="{% if request.user.role == 'STUDENT' %}{% url 'accounts:student_dashboard' %}{% elif request.user.role == 'FACULTY' %}{% url 'accounts:faculty_dashboard' %}{% elif request.user.role == 'SPONSOR' %}{% url 'accounts:sponsor_dashboard' %}{% else %}{% url 'accounts:coordinator_dashboard' %}{% endif %}">Workspace</a><span class="crumb-separator">/</span><b>{% block breadcrumb %}Marketplace{% endblock %}</b></div></div><div class="market-user"><span class="avatar">{{ request.user.first_name|default:request.user.username|slice:":1"|upper }}</span><span>{{ request.user.get_full_name|default:request.user.username }}</span></div></header>
+        <div class="page-content market-page">
+            {% if messages %}<div class="market-messages" aria-live="polite">{% for message in messages %}<div class="market-message {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}
+            {% block content %}{% endblock %}
+            <footer class="page-footer"><span>© 2026 CapstoneHub</span><span>Ideas become impact here.</span></footer>
+        </div>
+    </main>
+</div>
+<script src="{% static 'accounts/js/student_dashboard.js' %}" defer></script>
+<script src="{% static 'marketplace/js/marketplace.js' %}" defer></script>
+</body>
+</html>

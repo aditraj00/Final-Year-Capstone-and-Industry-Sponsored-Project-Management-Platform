@@ -1,0 +1,8 @@
+{% extends 'marketplace/base.html' %}
+{% block title %}Manage Marketplace{% endblock %}
+{% block breadcrumb %}Manage Marketplace{% endblock %}
+{% block content %}
+<section class="market-heading"><div><p class="market-eyebrow">COORDINATOR WORKSPACE</p><h1>Manage submissions</h1><p>Review opportunities and manage what is available to students.</p></div></section>
+<nav class="status-tabs" aria-label="Filter submissions">{% for value,label in status_tabs %}<a class="{% if selected_status == value %}active{% endif %}" href="?status={{ value }}">{{ label }}</a>{% endfor %}</nav>
+{% if projects %}<div class="submission-list coordinator-list">{% for project in projects %}<article class="submission-card"><div class="submission-main"><div class="submission-topline"><span class="category-pill">{{ project.category.name }}</span><span class="status-pill status-{{ project.status|lower }}">{% if project.status == 'PENDING_APPROVAL' and project.approved_at %}Approved · ready to publish{% else %}{{ project.get_status_display }}{% endif %}</span></div><h2>{{ project.title }}</h2><p>{{ project.short_description }}</p><div class="submission-meta"><span>{{ project.get_project_type_display }}</span><span>By {{ project.created_by.get_full_name|default:project.created_by.username }}</span><span>{{ project.created_at|date:"M j, Y" }}</span></div></div><a class="button-outline" href="{% url 'marketplace:review' project.slug %}">Review submission</a></article>{% endfor %}</div>{% else %}<section class="market-empty compact-market-empty"><span aria-hidden="true">✓</span><h2>Nothing in this queue</h2><p>There are no submissions matching this status.</p></section>{% endif %}
+{% endblock %}

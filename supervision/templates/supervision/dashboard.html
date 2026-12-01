@@ -1,0 +1,33 @@
+{% extends 'supervision/base.html' %}
+{% block title %}Supervision dashboard{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">CAPSTONEHUB · {{ request.user.get_role_display|upper }}</p><h1>Supervision workspace</h1><p>Meetings, assignments, and project action items in one place.</p></div></section>
+<section class="stats-grid" aria-label="Supervision summary">
+    <article class="stat-card"><span>Assignments</span><strong>{{ assignments|length }}</strong></article>
+    <article class="stat-card"><span>Upcoming meetings</span><strong>{{ upcoming_meetings.count }}</strong></article>
+    <article class="stat-card"><span>Pending action items</span><strong>{{ pending_actions.count }}</strong></article>
+    <article class="stat-card"><span>Overdue action items</span><strong>{{ overdue_actions|length }}</strong></article>
+</section>
+
+{% if request.user.role == 'COORDINATOR' %}
+<section class="panel coordinator-panel">
+    <div class="section-heading"><div><h2>Assign a supervisor</h2><p>Only accepted project applications are eligible.</p></div></div>
+    <form class="form-grid" method="post" action="{% url 'supervision:assign' %}">{% csrf_token %}{% for field in assignment_form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<small class="field-error">{{ field.errors|join:', ' }}</small>{% endif %}</div>{% endfor %}<div class="form-actions"><button class="button primary" type="submit">Assign supervisor</button></div></form>
+    <h3>Accepted applications awaiting a supervisor</h3>
+    <div class="table-wrap"><table><thead><tr><th>Project</th><th>Team</th><th>Accepted</th></tr></thead><tbody>{% for application in accepted_without_supervisor %}<tr><td>{{ application.project.title }}</td><td>{{ application.team.name }}</td><td>{{ application.reviewed_at|date:'M j, Y' }}</td></tr>{% empty %}<tr><td colspan="3">All accepted applications have an active primary supervisor.</td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+
+{% if request.user.role == 'STUDENT' %}
+<section class="panel"><div class="section-heading"><div><h2>Your supervisor</h2><p>Based on your team's accepted project application.</p></div></div>
+{% for assignment in assignments %}<article class="assignment-row"><div><h3>{{ assignment.faculty.get_full_name|default:assignment.faculty.username }}</h3><p>{{ assignment.project.title }} · {{ assignment.team.name }}</p><span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span></div></article>{% empty %}<div class="empty-state"><b>No supervisor assigned yet</b><p>Your coordinator can assign a faculty supervisor after a project application is accepted.</p></div>{% endfor %}</section>
+{% elif request.user.role == 'FACULTY' %}
+<section class="panel"><div class="section-heading"><div><h2>Assigned teams</h2><p>Projects under your supervision.</p></div></div><div class="assignment-grid">{% for assignment in assignments %}<article class="assignment-card"><span class="status-badge status-{{ assignment.status|lower }}">{{ assignment.get_status_display }}</span><h3>{{ assignment.project.title }}</h3><p>{{ assignment.team.name }}</p>{% if assignment.status == 'ACTIVE' %}<a class="button secondary" href="{% url 'supervision:schedule_meeting' assignment.pk %}">Schedule meeting</a>{% endif %}</article>{% empty %}<div class="empty-state"><b>No supervision assignments yet</b><p>Coordinator assignments will appear here.</p></div>{% endfor %}</div></section>
+{% endif %}
+
+<div class="content-grid">
+<section class="panel"><div class="section-heading"><div><h2>{% if request.user.role == 'STUDENT' %}Team meeting history{% else %}Meetings{% endif %}</h2><p>Upcoming meetings and previous discussions.</p></div></div><div class="record-list">{% for meeting in meetings %}<a class="record-row" href="{% url 'supervision:meeting_detail' meeting.pk %}"><span><b>{{ meeting.title }}</b><small>{{ meeting.assignment.project.title }} · {{ meeting.starts_at|date:'M j, Y · g:i A' }} · {{ meeting.get_mode_display }}</small></span><span class="status-badge status-{{ meeting.status|lower }}">{{ meeting.get_status_display }}</span></a>{% empty %}<div class="empty-state"><b>No meetings recorded</b><p>Scheduled meetings will show here.</p></div>{% endfor %}</div></section>
+<section class="panel"><div class="section-heading"><div><h2>Action items</h2><p>Progress is based on assigned tasks.</p></div></div><div class="record-list">{% for item in action_items %}<article class="task-row"><div><b>{{ item.title }}</b><small>{{ item.meeting.assignment.team.name }} · Due {{ item.due_date|date:'M j, Y' }}{% if item.is_overdue %} · Overdue{% endif %}{% if request.user.role != 'STUDENT' %} · {{ item.assigned_student.get_full_name|default:item.assigned_student.username }}{% endif %}</small></div>{% if request.user.role == 'STUDENT' and item.assigned_student_id == request.user.pk or request.user.role == 'FACULTY' or request.user.role == 'COORDINATOR' %}<form class="inline-form" method="post" action="{% url 'supervision:update_action' item.pk %}">{% csrf_token %}<label class="sr-only" for="action-status-{{ item.pk }}">Progress for {{ item.title }}</label><select id="action-status-{{ item.pk }}" name="status">{% for value,label in item.Status.choices %}<option value="{{ value }}" {% if item.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><input type="hidden" name="completion_note" value="{{ item.completion_note }}"><button class="button small" type="submit">Update</button></form>{% else %}<span class="status-badge status-{{ item.status|lower }}">{{ item.get_status_display }}</span>{% endif %}</article>{% empty %}<div class="empty-state"><b>No action items yet</b><p>Tasks assigned in supervision meetings will appear here.</p></div>{% endfor %}</div></section>
+</div>
+<section class="panel history-panel"><div class="section-heading"><div><h2>Completed action items</h2><p>Finished work remains visible for progress tracking.</p></div></div><div class="record-list">{% for item in completed_actions %}<div class="record-row"><span><b>{{ item.title }}</b><small>{{ item.meeting.assignment.team.name }} · Completed {{ item.completed_at|date:'M j, Y' }}</small></span><span class="status-badge status-completed">Completed</span></div>{% empty %}<p class="muted">No completed items yet.</p>{% endfor %}</div></section>
+{% endblock %}

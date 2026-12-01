@@ -1,0 +1,7 @@
+{% extends 'marketplace/base.html' %}
+{% block title %}Application Review{% endblock %}
+{% block breadcrumb %}Applications{% endblock %}
+{% block content %}
+<section class="market-heading"><div><p class="market-eyebrow">REVIEW WORKSPACE</p><h1>{{ page_heading }}</h1><p>Review team applications for project opportunities you own.</p></div></section>
+{% if applications %}<div class="application-list">{% for application in applications %}<article class="application-list-card"><div class="application-list-main"><div class="submission-topline"><span class="category-pill">{{ application.project.category.name }}</span><span class="status-pill status-{{ application.status|lower }}">{{ application.get_status_display }}</span></div><h2>{{ application.project.title }}</h2><p>Team <strong>{{ application.team.name }}</strong> · submitted by {{ application.submitted_by.get_full_name|default:application.submitted_by.username }}</p><small>Received {{ application.created_at|date:"M j, Y" }}</small></div><a class="button-outline" href="{% url 'marketplace:review_application' application.pk %}">Review application</a></article>{% endfor %}</div>{% else %}<section class="market-empty"><span aria-hidden="true">✓</span><h2>No applications to review</h2><p>Applications submitted to your projects will appear here.</p></section>{% endif %}
+{% endblock %}

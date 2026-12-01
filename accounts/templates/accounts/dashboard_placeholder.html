@@ -1,0 +1,23 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ role_label }} | CapstoneHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'accounts/css/student_dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'marketplace/css/marketplace.css' %}">
+</head>
+<body class="role-landing-page">
+    <main class="role-landing-card">
+        <h1>Welcome, {{ request.user.get_full_name|default:request.user.username }}</h1>
+        <p>Your {{ role_label }} workspace is ready to be connected.</p>
+        <p>This is a temporary landing page for role-based sign-in. Replace it with the {{ role_label }} dashboard when that module is implemented.</p>
+        {% if request.user.role == 'FACULTY' %}<p><a class="primary-button" href="{% url 'marketplace:my_projects' %}">My Projects</a> <a class="secondary-button" href="{% url 'marketplace:create' %}">Submit Project</a> <a class="secondary-button" href="{% url 'supervision:dashboard' %}">Supervision</a></p>{% elif request.user.role == 'SPONSOR' %}<p><a class="primary-button" href="{% url 'marketplace:my_projects' %}">My Submissions</a> <a class="secondary-button" href="{% url 'marketplace:create' %}">Submit Sponsored Project</a></p>{% elif request.user.role == 'COORDINATOR' %}<p><a class="primary-button" href="{% url 'marketplace:manage' %}">Manage Marketplace</a> <a class="secondary-button" href="{% url 'supervision:dashboard' %}">Manage Supervision</a></p>{% endif %}
+        {% if request.user.role == 'FACULTY' or request.user.role == 'SPONSOR' %}<section class="role-application-summary"><h2>Project applications</h2><div class="application-summary-stats"><div><b>{{ application_total }}</b><span>Applications received</span></div><div><b>{{ application_pending }}</b><span>Awaiting review</span></div><div><b>{{ application_accepted }}</b><span>Accepted</span></div></div><a class="market-text-link" href="{% url 'marketplace:manage_applications' %}">Review applications →</a></section>{% elif request.user.role == 'COORDINATOR' %}<section class="role-application-summary"><h2>Marketplace applications</h2><div class="application-summary-stats coordinator-app-stats"><div><b>{{ application_stats.total }}</b><span>Total</span></div><div><b>{{ application_stats.submitted }}</b><span>Submitted</span></div><div><b>{{ application_stats.under_review }}</b><span>Under review</span></div><div><b>{{ application_stats.accepted }}</b><span>Accepted</span></div><div><b>{{ application_stats.rejected }}</b><span>Rejected</span></div></div><a class="market-text-link" href="{% url 'marketplace:manage_applications' %}">Manage applications →</a></section>{% endif %}
+    </main>
+</body>
+</html>

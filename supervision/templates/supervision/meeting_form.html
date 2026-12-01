@@ -1,0 +1,7 @@
+{% extends 'supervision/base.html' %}
+{% block title %}Schedule meeting{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'supervision:dashboard' %}">← Supervision workspace</a>
+<section class="page-heading"><div><p class="eyebrow">{{ assignment.team.name }} · {{ assignment.project.title }}</p><h1>Schedule a meeting</h1><p>Set the time, mode, and agenda for your team.</p></div></section>
+<section class="panel form-panel"><form method="post" novalidate>{% csrf_token %}{% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% if field.errors %}<small class="field-error">{{ field.errors|join:', ' }}</small>{% endif %}</div>{% endfor %}<div class="form-actions"><button class="button primary" type="submit">Schedule meeting</button><a class="button quiet" href="{% url 'supervision:dashboard' %}">Cancel</a></div></form></section>
+{% endblock %}

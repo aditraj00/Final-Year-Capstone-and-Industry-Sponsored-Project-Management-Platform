@@ -1,0 +1,16 @@
+{% extends 'teams/base.html' %}
+{% block title %}Invitations{% endblock %}
+{% block breadcrumb %}Invitations{% endblock %}
+{% block content %}
+<section class="team-page-heading"><div><p class="eyebrow">TEAM UP</p><h1>Invitations</h1><p>Manage the invitations you’ve received and sent.</p></div><a class="secondary-button" href="{% url 'teams:my_team' %}">My Team <span>→</span></a></section>
+<div class="invitation-columns">
+    <section class="panel invitation-panel"><div class="section-heading"><div><h2>Received <span class="heading-count">{{ received_invitations|length }}</span></h2><p>Invitations waiting for your response</p></div></div>
+        {% for invitation in received_invitations %}<article class="invitation-row"><span class="invite-avatar" aria-hidden="true">♧</span><div class="invitation-copy"><b>{{ invitation.team.name }}</b><p>Invited by {{ invitation.invited_by.get_full_name|default:invitation.invited_by.username }} · {{ invitation.created_at|date:"M j, Y" }}</p></div>{% include 'teams/includes/status_badge.html' with status=invitation.status label=invitation.get_status_display %}{% if invitation.status == 'PENDING' %}<div class="invitation-actions"><form method="post" action="{% url 'teams:invitation_action' invitation.id %}">{% csrf_token %}<input type="hidden" name="action" value="accept"><button class="primary-button compact-button" type="submit">Accept</button></form><form method="post" action="{% url 'teams:invitation_action' invitation.id %}" data-confirm="Decline this invitation from {{ invitation.team.name }}?"><input type="hidden" name="action" value="reject">{% csrf_token %}<button class="quiet-button" type="submit">Decline</button></form></div>{% endif %}</article>
+        {% empty %}<div class="list-empty"><span>✉</span><b>No invitations received</b><p>Invitations from classmates will appear here.</p></div>{% endfor %}
+    </section>
+    <section class="panel invitation-panel"><div class="section-heading"><div><h2>Sent <span class="heading-count">{{ sent_invitations|length }}</span></h2><p>Invitations you’ve sent to classmates</p></div></div>
+        {% for invitation in sent_invitations %}<article class="invitation-row"><span class="invite-avatar invite-person" aria-hidden="true">{{ invitation.invited_user.first_name|default:invitation.invited_user.username|slice:":1"|upper }}</span><div class="invitation-copy"><b>{{ invitation.invited_user.get_full_name|default:invitation.invited_user.username }}</b><p>{{ invitation.team.name }} · {{ invitation.created_at|date:"M j, Y" }}</p></div>{% include 'teams/includes/status_badge.html' with status=invitation.status label=invitation.get_status_display %}{% if invitation.status == 'PENDING' and invitation.team.leader_id == request.user.id and invitation.invited_by_id == request.user.id %}<form method="post" action="{% url 'teams:invitation_action' invitation.id %}" data-confirm="Withdraw this invitation to {{ invitation.invited_user.get_full_name|default:invitation.invited_user.username }}?">{% csrf_token %}<input type="hidden" name="action" value="withdraw"><button class="quiet-button" type="submit">Withdraw</button></form>{% endif %}</article>
+        {% empty %}<div class="list-empty"><span>↗</span><b>No invitations sent</b><p>Invitations you send will be listed here.</p></div>{% endfor %}
+    </section>
+</div>
+{% endblock %}

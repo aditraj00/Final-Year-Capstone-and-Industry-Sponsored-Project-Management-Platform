@@ -1,0 +1,10 @@
+{% extends 'teams/base.html' %}
+{% block title %}Team Activity{% endblock %}
+{% block breadcrumb %}Team Activity{% endblock %}
+{% block content %}
+<section class="team-page-heading"><div><p class="eyebrow">TEAM UPDATES</p><h1>Team activity</h1><p>{% if team %}A shared timeline of what’s happening with {{ team.name }}.{% else %}Team updates will appear here when you join a team.{% endif %}</p></div><a class="secondary-button" href="{% url 'teams:my_team' %}">My Team <span>→</span></a></section>
+<section class="panel activity-feed-panel"><div class="section-heading"><div><h2>Activity timeline</h2><p>Latest updates first · only your team’s activity is shown</p></div></div>
+    {% for activity in activities %}<article class="activity-row"><span class="activity-marker">{% if activity.action == 'INVITATION_ACCEPTED' or activity.action == 'MEMBER_JOINED' %}✓{% elif activity.action == 'INVITATION_REJECTED' or activity.action == 'TEAM_DISBANDED' %}×{% elif activity.action == 'INVITATION_WITHDRAWN' or activity.action == 'MEMBER_LEFT' %}↗{% elif activity.action == 'MEMBER_INVITED' %}✉{% elif activity.action == 'LEADERSHIP_TRANSFERRED' %}♧{% else %}✦{% endif %}</span><div class="activity-copy"><b>{{ activity.description|default:activity.action }}</b><p>{% if activity.performed_by %}{{ activity.performed_by.get_full_name|default:activity.performed_by.username }} · {% endif %}{{ activity.created_at|date:"M j, Y · g:i A" }}</p></div></article>
+    {% empty %}<div class="list-empty"><span>◷</span><b>No activity yet</b><p>{% if team %}Team creation and invitation updates will show up here.{% else %}Join a team to see its shared activity feed.{% endif %}</p></div>{% endfor %}
+</section>
+{% endblock %}

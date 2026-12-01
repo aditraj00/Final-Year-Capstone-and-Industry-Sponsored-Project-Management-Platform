@@ -1,0 +1,38 @@
+{% extends 'teams/base.html' %}
+{% block title %}My Team{% endblock %}
+{% block breadcrumb %}My Team{% endblock %}
+{% block content %}
+<section class="team-page-heading"><div><p class="eyebrow">COLLABORATION</p><h1>My Team</h1><p>Build your team, collaborate with classmates and manage your project together.</p></div>{% if not team %}<a class="primary-button" href="{% url 'teams:create_team' %}"><span>＋</span> Create a team</a>{% endif %}</section>
+
+{% if team %}
+<section class="team-overview panel">
+    <div class="team-overview-main"><div class="team-emblem">♧</div><div><div class="title-with-badge"><h2>{{ team.name }}</h2>{% include 'teams/includes/status_badge.html' with status=team.status label=team.get_status_display %}</div><p>{{ team.description|default:"No team description has been added yet." }}</p><div class="team-meta"><span>Led by {{ team.leader.get_full_name|default:team.leader.username }}</span><span>Created {{ team.created_at|date:"M j, Y" }}</span><span>{{ active_count }} of {{ team.max_members }} members</span><span>{{ available_slots }} places available</span></div></div></div>
+    <div class="capacity-wrap"><div class="capacity-label"><span>Team capacity</span><b>{{ active_count }}/{{ team.max_members }}</b></div><div class="capacity-track"><span style="width:{% widthratio active_count team.max_members 100 %}%"></span></div></div>
+</section>
+
+<div class="team-content-grid">
+    <section class="panel members-panel">
+        <div class="section-heading"><div><h2>Team members <span class="heading-count">{{ active_count }}</span></h2><p>Meet the people building this project with you.</p></div>{% if team.leader_id == request.user.id %}<a class="secondary-button" href="{% url 'teams:find_students' %}">＋ Invite students</a>{% endif %}</div>
+        <div class="member-list">
+            {% for member in members %}
+            <article class="member-row"><span class="member-avatar {% if member.role == 'LEADER' %}leader-avatar{% endif %}" aria-hidden="true">{{ member.user.first_name|default:member.user.username|slice:":1"|upper }}</span><div class="member-copy"><b>{{ member.user.get_full_name|default:member.user.username }}{% if member.user_id == request.user.id %} <small>(you)</small>{% endif %}</b><span>@{{ member.user.username }}</span></div><div class="member-role"><span class="role-badge {% if member.role == 'LEADER' %}leader-role{% endif %}">{{ member.get_role_display }}</span><small>Joined {{ member.joined_at|date:"M j, Y" }}</small></div></article>
+            {% endfor %}
+        </div>
+        {% if membership.role == 'MEMBER' %}<form method="post" action="{% url 'teams:leave_team' %}" class="member-footer" data-confirm="Leave this team? You will need a new invitation to join again.">{% csrf_token %}<button class="danger-link" type="submit">Leave team</button></form>{% endif %}
+    </section>
+    <aside class="team-side-column">
+        <section class="panel team-shortcuts"><div class="section-heading"><div><h2>Team workspace</h2><p>Tools for your group</p></div></div><a class="shortcut-row" href="{% url 'teams:invitations' %}"><span class="shortcut-icon">✉</span><span><b>Invitations</b><small>{{ pending_count }} pending</small></span><i>→</i></a><a class="shortcut-row" href="{% url 'teams:activity' %}"><span class="shortcut-icon history-icon">◷</span><span><b>Team activity</b><small>Recent team updates</small></span><i>→</i></a>
+            {% if team.leader_id == request.user.id %}<a class="shortcut-row" href="{% url 'teams:find_students' %}"><span class="shortcut-icon find-icon">⌕</span><span><b>Find students</b><small>Invite new teammates</small></span><i>→</i></a>{% endif %}
+        </section>
+        {% if team.leader_id == request.user.id %}
+        <section class="panel leadership-panel"><div class="section-heading"><div><h2>Team leadership</h2><p>Transfer ownership to another member.</p></div></div>
+            {% if active_count > 1 %}<form method="post" action="{% url 'teams:transfer_leadership' %}" class="stacked-form" data-confirm="Transfer leadership to {member}? You will become an ordinary team member.">{% csrf_token %}<label for="new-leader">New team leader</label><select id="new-leader" name="new_leader_id" required>{% for member in members %}{% if member.role == 'MEMBER' %}<option value="{{ member.user_id }}">{{ member.user.get_full_name|default:member.user.username }}</option>{% endif %}{% endfor %}</select><small class="small-muted">You’ll become an ordinary member and the selected teammate will manage the team.</small><button class="outline-button" type="submit">Transfer leadership</button></form>{% else %}<p class="small-muted">Invite at least one member before transferring leadership.</p>{% endif %}
+            <div class="disband-warning"><b>Disband this team</b><p>This permanently closes the team, deactivates members, and withdraws pending invitations.</p><form method="post" action="{% url 'teams:disband_team' %}" class="disband-form" data-confirm="Permanently mark {{ team.name }} as DISBANDED? Active memberships will end and pending invitations will be withdrawn.">{% csrf_token %}<button class="danger-link" type="submit">Disband team</button></form></div>
+        </section>
+        {% endif %}
+    </aside>
+</div>
+{% else %}
+<section class="panel team-empty-state"><div class="empty-art"><span>♧</span><i>✦</i></div><p class="eyebrow">YOUR TEAM SPACE</p><h2>Great projects start with great people.</h2><p>You’re not part of a team yet. Create one and invite classmates, or accept an invitation from another student.</p><div class="empty-actions"><a class="primary-button" href="{% url 'teams:create_team' %}"><span>＋</span> Create a team</a><a class="secondary-button" href="{% url 'teams:invitations' %}">View invitations</a></div></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,79 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#172554">
+    <title>Sign in | CapstoneHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'accounts/css/login.css' %}?v=2">
+</head>
+<body>
+<main class="login-layout">
+    <section class="brand-panel" aria-labelledby="brand-title">
+        <div class="brand-top">
+            <a class="brand" href="/" aria-label="CapstoneHub home"><span class="brand-mark" aria-hidden="true">C</span><span>CapstoneHub</span></a>
+            <span class="brand-tag">CAPSTONE PROJECTS, CONNECTED</span>
+        </div>
+        <div class="brand-copy">
+            <p class="eyebrow"><span></span> YOUR NEXT CHAPTER STARTS HERE</p>
+            <h1 id="brand-title">Big ideas take<br>great <em>teams.</em></h1>
+            <p class="brand-description">One shared space to bring research, people and ambitious projects together.</p>
+            <div class="collab-art" aria-hidden="true">
+                <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+                <div class="art-card art-card-main"><span class="art-kicker">CAPSTONE / 2026</span><span class="art-title">From first<br>question to<br><b>final impact.</b></span><span class="art-progress"><i></i></span><span class="art-foot">Research · Build · Share</span></div>
+                <div class="art-node node-a">R<span>Research</span></div><div class="art-node node-b">T<span>Team</span></div><div class="art-node node-c">↗<span>Impact</span></div>
+                <span class="art-spark spark-a">✳</span><span class="art-spark spark-b">✦</span>
+            </div>
+            <div class="value-row"><div><span class="value-icon">01</span><p><b>Work together</b><small>Keep your team in sync</small></p></div><div><span class="value-icon">02</span><p><b>Make progress</b><small>Move every milestone forward</small></p></div></div>
+        </div>
+        <footer class="brand-footer"><span>© 2026 CapstoneHub</span><span>Built for ideas with a future.</span></footer>
+    </section>
+
+    <section class="form-panel" aria-labelledby="login-title">
+        <div class="login-card">
+            <a class="brand mobile-brand" href="/" aria-label="CapstoneHub home"><span class="brand-mark" aria-hidden="true">C</span><span>CapstoneHub</span></a>
+            <div class="form-heading"><p class="eyebrow form-eyebrow">WELCOME BACK</p><h2 id="login-title">Sign in to your workspace</h2><p>Pick up where your team left off.</p></div>
+
+            {% if messages %}
+                <div class="message-stack" aria-live="polite">
+                {% for message in messages %}<div class="alert-message" role="alert"><span class="alert-icon" aria-hidden="true">!</span><span>{{ message }}</span></div>{% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" class="login-form" novalidate>
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="identifier">Email or Username</label>
+                    <input type="text" id="identifier" name="identifier" placeholder="you@example.com or username" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-describedby="identifier-error">
+                    <span class="field-error" id="identifier-error" aria-live="polite"></span>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="password-field"><input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required aria-describedby="password-error"><button type="button" class="password-toggle" id="togglePassword" aria-label="Show password" aria-pressed="false">Show</button></div>
+                    <span class="field-error" id="password-error" aria-live="polite"></span>
+                </div>
+                <div class="form-options"><label class="remember-option"><input type="checkbox" name="remember_me" value="1"><span class="custom-check" aria-hidden="true"></span><span>Keep me signed in</span></label><button type="button" class="forgot-link" id="forgotPassword">Forgot password?</button></div>
+                <button type="submit" class="login-button"><span class="button-label">Sign in</span><span class="button-arrow" aria-hidden="true">→</span></button>
+            </form>
+            <div class="secure-note"><span class="secure-icon" aria-hidden="true">✓</span><span>Your account is protected with secure sign-in</span></div>
+            <p class="coordinator-note">Need help accessing your account?<br><a href="mailto:coordinator@capstonehub.edu?subject=CapstoneHub%20account%20help">Contact your project coordinator <span aria-hidden="true">↗</span></a></p>
+        </div>
+    </section>
+</main>
+
+<dialog class="recovery-dialog" id="recoveryDialog" aria-labelledby="recoveryTitle">
+    <button class="dialog-close" type="button" id="closeRecovery" aria-label="Close">×</button>
+    <span class="dialog-icon" aria-hidden="true">?</span>
+    <p class="eyebrow form-eyebrow">ACCOUNT RECOVERY</p>
+    <h2 id="recoveryTitle">Having trouble signing in?</h2>
+    <p>Password recovery is managed by your project coordinator. Reach out and include the email or username associated with your account.</p>
+    <a class="recovery-contact" href="mailto:coordinator@capstonehub.edu?subject=CapstoneHub%20password%20help">Email the project coordinator <span aria-hidden="true">↗</span></a>
+    <button class="dialog-back" type="button" id="backToSignIn">Back to sign in</button>
+</dialog>
+<script src="{% static 'accounts/js/login.js' %}" defer></script>
+</body>
+</html>

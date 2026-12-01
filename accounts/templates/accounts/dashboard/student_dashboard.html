@@ -1,0 +1,123 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#172554">
+    <title>Student Dashboard | CapstoneHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+            <link rel="stylesheet" href="{% static 'accounts/css/student_dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'marketplace/css/marketplace.css' %}">
+</head>
+<body>
+<div class="app-shell">
+    <div class="mobile-scrim" id="mobileScrim"></div>
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+        <a class="brand" href="{% url 'accounts:student_dashboard' %}"><span class="brand-mark">C</span><span class="brand-name">Capstone<span>Hub</span></span></a>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="side-nav">
+            <a class="nav-link active" href="{% url 'accounts:student_dashboard' %}" aria-current="page"><span class="nav-icon">⌂</span><span>Dashboard</span></a>
+            <a class="nav-link" href="{% url 'marketplace:browse' %}"><span class="nav-icon">◇</span><span>Browse Projects</span><span class="nav-arrow">↗</span></a>
+            <a class="nav-link" href="{% url 'teams:my_team' %}"><span class="nav-icon">♧</span><span>Team Formation</span></a>
+            <a class="nav-link" href="{% url 'supervision:dashboard' %}"><span class="nav-icon">◷</span><span>Supervision</span></a>
+            <a class="nav-link" href="#projects"><span class="nav-icon">▤</span><span>My Projects</span></a>
+            <a class="nav-link" href="#milestones"><span class="nav-icon">◷</span><span>Milestones</span></a>
+            <a class="nav-link" href="#deliverables"><span class="nav-icon">⇧</span><span>Deliverables</span></a>
+            <a class="nav-link" href="#meetings"><span class="nav-icon">▦</span><span>Supervisor Meetings</span></a>
+            <a class="nav-link" href="#evaluations"><span class="nav-icon">✧</span><span>Evaluations</span></a>
+        </nav>
+        <div class="workspace-label secondary-label">PERSONAL</div>
+        <nav class="side-nav">
+            <a class="nav-link" href="{% url 'marketplace:my_applications' %}"><span class="nav-icon">▤</span><span>My Applications</span></a>
+            <a class="nav-link" href="{% url 'marketplace:team_applications' %}"><span class="nav-icon">♧</span><span>Team Applications</span></a>
+            <a class="nav-link" href="#notifications"><span class="nav-icon">♧</span><span>Notifications</span></a>
+            <a class="nav-link" href="#profile"><span class="nav-icon">◉</span><span>Profile</span></a>
+            <a class="nav-link" href="#settings"><span class="nav-icon">⚙</span><span>Settings</span></a>
+        </nav>
+        <div class="sidebar-bottom"><div class="help-card"><span class="help-icon">?</span><div><b>Need a hand?</b><p>Your coordinator can help you get started.</p><a href="mailto:coordinator@capstonehub.edu">Get support <span>↗</span></a></div></div>
+            <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="logout-button" type="submit"><span class="nav-icon">↪</span><span class="logout-label">Sign out</span></button></form>
+        </div>
+        <button class="collapse-button" id="collapseSidebar" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">‹</button>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <div class="topbar-left"><button class="icon-button menu-button" id="mobileMenu" type="button" aria-label="Open navigation" aria-expanded="false">☰</button><div class="breadcrumbs"><span>Workspace</span><span class="crumb-separator">/</span><b>Dashboard</b></div></div>
+            <div class="topbar-actions">
+                <form class="search-box" role="search" onsubmit="return false"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search your workspace" aria-label="Search your workspace"><kbd>⌘ K</kbd></form>
+                <button class="icon-button notification-button" id="notificationButton" type="button" aria-label="Notifications, none unread"><span>♧</span></button>
+                <button class="profile-trigger" id="profileTrigger" type="button" aria-expanded="false" aria-haspopup="true"><span class="avatar">{{ student.first_name|default:student.username|slice:":1"|upper }}</span><span class="profile-meta"><b>{{ student.get_full_name|default:student.username }}</b><small>Student</small></span><span class="chevron">⌄</span></button>
+                <div class="profile-menu" id="profileMenu" hidden><a href="#profile">My profile</a><a href="#settings">Account settings</a><form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button type="submit">Sign out</button></form></div>
+            </div>
+        </header>
+
+        <div class="page-content">
+            <section class="welcome-row" id="profile">
+                <div><p class="welcome-kicker">{{ dashboard_date|date:"l, F j, Y" }}</p><h1>{{ greeting }}, {{ student.first_name|default:student.username }}<span class="wave">✦</span></h1><p class="welcome-subtitle">Here's an overview of your project journey.</p></div>
+                <a class="primary-button" href="#projects"><span>＋</span> Browse projects</a>
+            </section>
+
+            <a class="team-summary-card" href="{% url 'teams:my_team' %}">
+                <span class="team-summary-icon" aria-hidden="true">♧</span>
+                <span class="team-summary-copy"><b>Team Formation</b>{% if team_summary %}<small>{{ team_summary.name }} · {{ team_member_count }} member{{ team_member_count|pluralize }} · {{ team_summary.get_status_display }}</small>{% else %}<small>No team yet · Create a team or respond to an invitation</small>{% endif %}</span>
+                <span class="team-summary-action">{% if team_summary %}View team{% else %}Get started{% endif %} <span aria-hidden="true">→</span></span>
+            </a>
+
+            <section class="stat-grid" aria-label="Project statistics">
+                <article class="stat-card"><div class="stat-top"><span>Total projects</span><span class="stat-icon navy-icon">◇</span></div><div class="stat-value">—</div><p><span class="stat-neutral">Project tracking</span> will appear here</p></article>
+                <article class="stat-card"><div class="stat-top"><span>Active projects</span><span class="stat-icon teal-icon">◷</span></div><div class="stat-value">—</div><p>Connect a project to track progress</p></article>
+                <article class="stat-card"><div class="stat-top"><span>Pending deliverables</span><span class="stat-icon amber-icon">⇧</span></div><div class="stat-value">—</div><p>Submission status will appear here</p></article>
+                <article class="stat-card"><div class="stat-top"><span>Completed projects</span><span class="stat-icon green-icon">✓</span></div><div class="stat-value">—</div><p>Your completed work will be listed here</p></article>
+            </section>
+
+            <div class="dashboard-grid">
+                <section class="panel project-panel" id="projects">
+                    <div class="section-heading"><div><h2>My project</h2><p>Your current capstone at a glance</p></div><button class="more-button" type="button" aria-label="More project options" disabled>•••</button></div>
+                    <div class="empty-state project-empty"><div class="empty-illustration"><span class="empty-spark">✦</span><span class="empty-folder">◇</span><span class="empty-dot"></span></div><h3>Your project story starts here</h3><p>Once you join or get assigned to a project, you’ll find your team, supervisor, milestones and progress in this space.</p><a class="secondary-button" href="#projects">Explore project ideas <span>→</span></a></div>
+                </section>
+
+                <section class="panel progress-panel" id="milestones">
+                    <div class="section-heading"><div><h2>Project progress</h2><p>Milestones across your project</p></div><span class="panel-menu">•••</span></div>
+                    <div class="progress-empty"><div class="progress-ring"><div class="ring-inner"><span>—</span><small>complete</small></div></div><div class="progress-legend"><p><i class="legend-dot completed"></i>Completed <b>—</b></p><p><i class="legend-dot upcoming"></i>Upcoming <b>—</b></p><p><i class="legend-dot overdue"></i>Overdue <b>—</b></p></div></div>
+                    <p class="module-note">Milestone tracking will be available when your project is connected.</p>
+                </section>
+
+                <section class="panel deadlines-panel" id="deliverables">
+                    <div class="section-heading"><div><h2>Upcoming deadlines</h2><p>Stay ahead of what’s next</p></div><a class="text-link" href="#milestones">View all <span>→</span></a></div>
+                    {% if pending_action_item_count %}<div class="compact-empty"><span class="compact-icon">◷</span><div><b>{{ pending_action_item_count }} pending action item{{ pending_action_item_count|pluralize }}</b><p>{{ overdue_action_item_count }} overdue · Tasks assigned in meetings appear here.</p></div></div><a class="text-link" href="{% url 'supervision:dashboard' %}">View action items →</a>{% else %}<div class="compact-empty"><span class="compact-icon">◷</span><div><b>No pending action items</b><p>Tasks assigned during supervision meetings will appear here.</p></div></div>{% endif %}
+                </section>
+
+                <section class="panel activity-panel" id="notifications">
+                    <div class="section-heading"><div><h2>Recent activity</h2><p>Updates from your project space</p></div><span class="panel-menu">•••</span></div>
+                    <div class="compact-empty"><span class="compact-icon activity-icon">✧</span><div><b>Your activity feed is ready</b><p>Project updates and feedback will appear here.</p></div></div>
+                </section>
+
+                <section class="panel supervisor-panel" id="meetings">
+                    <div class="section-heading"><div><h2>Supervisor</h2><p>Your academic guide</p></div><span class="panel-menu">•••</span></div>
+                    {% if supervision_assignment %}
+                    <div class="supervisor-empty"><div class="supervisor-avatar">{{ supervision_assignment.faculty.first_name|default:supervision_assignment.faculty.username|slice:":1"|upper }}</div><div><b>{{ supervision_assignment.faculty.get_full_name|default:supervision_assignment.faculty.username }}</b><p>{{ supervision_assignment.project.title }} · Active supervisor</p></div></div>
+                    {% if next_supervision_meeting %}<div class="compact-empty"><span class="compact-icon">◷</span><div><b>Next meeting: {{ next_supervision_meeting.starts_at|date:"M j, Y · g:i A" }}</b><p>{{ next_supervision_meeting.title }} · {{ next_supervision_meeting.get_mode_display }}</p></div></div>{% else %}<p class="module-note">No upcoming supervision meeting is scheduled.</p>{% endif %}
+                    <a class="text-link" href="{% url 'supervision:dashboard' %}">View supervision details →</a>
+                    {% else %}<div class="supervisor-empty"><div class="supervisor-avatar">?</div><div><b>Supervisor not assigned</b><p>Your supervisor details and meeting schedule will show here once assigned.</p></div></div><a class="text-link" href="{% url 'supervision:dashboard' %}">View supervision →</a>{% endif %}
+                </section>
+
+                <section class="panel application-summary-panel" id="applications">
+                    <div class="section-heading"><div><h2>My Applications</h2><p>Track your team's project opportunities</p></div><div class="application-panel-links"><a class="text-link" href="{% url 'marketplace:my_applications' %}">All applications</a><a class="text-link" href="{% url 'marketplace:team_applications' %}">Team applications</a></div></div>
+                    <div class="application-summary-stats"><div><b>{{ application_count }}</b><span>Total applications</span></div><div><b>{{ application_pending_count }}</b><span>Pending review</span></div><div><b>{{ application_accepted_count }}</b><span>Accepted</span></div></div>
+                    <div class="application-recent-list">{% for application in recent_applications %}<a class="application-recent-row" href="{% url 'marketplace:application_detail' application.pk %}"><span><b>{{ application.project.title }}</b><small>{{ application.team.name }} · Updated {{ application.updated_at|date:"M j, Y" }}</small></span><span class="status-pill status-{{ application.status|lower }}">{{ application.get_status_display }}</span></a>{% empty %}<p class="application-empty-note">Your submitted team applications and their latest updates will appear here.</p>{% endfor %}</div>
+                </section>
+
+                <section class="panel quick-panel" id="team">
+                    <div class="section-heading"><div><h2>Quick actions</h2><p>Pick up where you need to</p></div></div>
+                    <div class="quick-actions"><a href="{% url 'marketplace:browse' %}" class="quick-action"><span class="quick-icon teal-icon">◇</span><span><b>Browse project ideas</b><small>Find your next challenge</small></span><i>→</i></a><a href="{% url 'teams:my_team' %}" class="quick-action"><span class="quick-icon amber-icon">♧</span><span><b>{% if team_summary %}View your team{% else %}Create or join a team{% endif %}</b><small>{% if team_summary %}{{ team_member_count }} active member{{ team_member_count|pluralize }}{% else %}Start collaborating with classmates{% endif %}</small></span><i>→</i></a><a href="#deliverables" class="quick-action disabled-action" aria-disabled="true"><span class="quick-icon navy-icon">⇧</span><span><b>Upload a deliverable</b><small>Available after project assignment</small></span><i>→</i></a></div>
+                </section>
+            </div>
+            <footer class="page-footer"><span>© 2026 CapstoneHub</span><span>Made for the work that moves you forward.</span></footer>
+        </div>
+    </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="{% static 'accounts/js/student_dashboard.js' %}" defer></script>
+</body>
+</html>
