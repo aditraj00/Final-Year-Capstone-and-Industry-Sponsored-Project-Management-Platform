@@ -2,7 +2,7 @@
 
 ## Chunk 1 — Backend foundation
 
-This chunk adds the supervision data model, transactional service operations, admin registration, and backend tests. It reuses the existing `accounts.User`, `teams.Team`/`TeamMember`, and `marketplace.ProjectApplication` models. No dashboard or browser workflow is included yet; those are part of Stage 6, Chunk 2.
+Chunk 1 added the supervision data model, transactional service operations, admin registration, and backend tests. Chunk 2 added role-scoped dashboards and browser workflows. The implementation reuses the existing `accounts.User`, `teams.Team`/`TeamMember`, and `marketplace.ProjectApplication` models.
 
 ## Models and relationships
 
@@ -33,16 +33,32 @@ All user-facing access in the upcoming UI chunk must use these service operation
 - `create_action_item()` and `update_action_item()` for task assignment and progress.
 - Role-scoped assignment, meeting, and action-item query functions.
 
-## URLs and UI status
+## URLs and UI workflows
 
-No supervision URLs or templates are added in Chunk 1. Faculty, coordinator, and student dashboards, meeting pages, and action-item pages are planned for Chunk 2.
+The app is mounted at `/supervision/`.
+
+| Route | Purpose |
+|---|---|
+| `supervision:dashboard` | Faculty, coordinator, and student supervision summaries |
+| `supervision:assign` | Coordinator assigns a supervisor to an accepted application (POST) |
+| `supervision:close_assignment` | Coordinator completes or cancels an assignment (POST) |
+| `supervision:schedule_meeting` | Assigned faculty schedules a meeting |
+| `supervision:meeting_detail` | Scoped meeting details, notes, and action items |
+| `supervision:add_note` | Assigned faculty appends meeting notes (POST) |
+| `supervision:add_action` | Assigned faculty creates a student action item |
+| `supervision:update_action` | Assignee, assigned faculty, or coordinator updates task progress (POST) |
+| `supervision:meeting_status` | Assigned faculty or coordinator completes/cancels a scheduled meeting (POST) |
+
+Students see supervision links and live supervisor, meeting, and action-item summaries on the existing student dashboard. Faculty and coordinator role landing pages link to the supervision workspace. Meeting details display notes to authorized team members; only assigned faculty can add notes.
 
 ## Migration and important files
 
 - `supervision/models.py` — assignment, meeting, note, and action-item schema.
 - `supervision/services.py` — transactional operations and authorization.
 - `supervision/admin.py` — staff administration, with meeting notes read-only.
-- `supervision/tests.py` — model/service rules, assignment uniqueness/history, role checks, meeting validation, notes, action items, and scoped queries.
+- `supervision/forms.py`, `views.py`, and `urls.py` — validated role-specific workflows and endpoints.
+- `supervision/templates/supervision/` and `static/supervision/css/supervision.css` — responsive dashboards and workflow pages using the existing palette.
+- `supervision/tests.py` — model/service rules, assignment uniqueness/history, role checks, meeting validation, notes, action items, scoped queries, and view access.
 - `supervision/migrations/0001_initial.py` — initial schema.
 - `config/settings.py` — registers the `supervision` app.
 
@@ -56,10 +72,9 @@ Commands run from the `CapstoneHub` directory:
 .\venv\Scripts\python.exe manage.py test supervision teams marketplace --keepdb
 ```
 
-Results: Django system checks passed; migration consistency reported no pending changes; all 113 supervision, teams, and marketplace tests passed using the existing PostgreSQL test database.
+Results: Django system checks passed; migration consistency reported no pending changes; all 120 supervision, accounts, teams, and marketplace tests passed using the existing PostgreSQL test database.
 
 ## Remaining work and limitations
 
-- Chunk 2 must add forms, views, URLs, templates, and role-specific dashboard navigation.
-- Chunk 3 must perform cross-module integration review and add any missing permission and workflow edge-case tests.
+- Chunk 3 completes the final cross-module review, checks static/template integration, and addresses any newly found authorization edge cases.
 - This chunk does not add database triggers for role consistency. Role and cross-model relationship rules are enforced by model validation and service-layer authorization; application writes must use the service API.

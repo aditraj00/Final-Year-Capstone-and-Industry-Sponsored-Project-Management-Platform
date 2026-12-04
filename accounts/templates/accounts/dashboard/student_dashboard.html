@@ -22,8 +22,8 @@
             <a class="nav-link" href="{% url 'teams:my_team' %}"><span class="nav-icon">♧</span><span>Team Formation</span></a>
             <a class="nav-link" href="{% url 'supervision:dashboard' %}"><span class="nav-icon">◷</span><span>Supervision</span></a>
             <a class="nav-link" href="#projects"><span class="nav-icon">▤</span><span>My Projects</span></a>
-            <a class="nav-link" href="#milestones"><span class="nav-icon">◷</span><span>Milestones</span></a>
-            <a class="nav-link" href="#deliverables"><span class="nav-icon">⇧</span><span>Deliverables</span></a>
+            <a class="nav-link" href="{% url 'deliverables:dashboard' %}"><span class="nav-icon">◷</span><span>Milestones</span></a>
+            <a class="nav-link" href="{% url 'deliverables:dashboard' %}"><span class="nav-icon">⇧</span><span>Deliverables</span></a>
             <a class="nav-link" href="#meetings"><span class="nav-icon">▦</span><span>Supervisor Meetings</span></a>
             <a class="nav-link" href="#evaluations"><span class="nav-icon">✧</span><span>Evaluations</span></a>
         </nav>
@@ -67,7 +67,7 @@
             <section class="stat-grid" aria-label="Project statistics">
                 <article class="stat-card"><div class="stat-top"><span>Total projects</span><span class="stat-icon navy-icon">◇</span></div><div class="stat-value">—</div><p><span class="stat-neutral">Project tracking</span> will appear here</p></article>
                 <article class="stat-card"><div class="stat-top"><span>Active projects</span><span class="stat-icon teal-icon">◷</span></div><div class="stat-value">—</div><p>Connect a project to track progress</p></article>
-                <article class="stat-card"><div class="stat-top"><span>Pending deliverables</span><span class="stat-icon amber-icon">⇧</span></div><div class="stat-value">—</div><p>Submission status will appear here</p></article>
+                <article class="stat-card"><div class="stat-top"><span>Pending deliverables</span><span class="stat-icon amber-icon">⇧</span></div><div class="stat-value">{{ pending_deliverable_count }}</div><p>Submitted or revision requested</p></article>
                 <article class="stat-card"><div class="stat-top"><span>Completed projects</span><span class="stat-icon green-icon">✓</span></div><div class="stat-value">—</div><p>Your completed work will be listed here</p></article>
             </section>
 
@@ -79,13 +79,14 @@
 
                 <section class="panel progress-panel" id="milestones">
                     <div class="section-heading"><div><h2>Project progress</h2><p>Milestones across your project</p></div><span class="panel-menu">•••</span></div>
-                    <div class="progress-empty"><div class="progress-ring"><div class="ring-inner"><span>—</span><small>complete</small></div></div><div class="progress-legend"><p><i class="legend-dot completed"></i>Completed <b>—</b></p><p><i class="legend-dot upcoming"></i>Upcoming <b>—</b></p><p><i class="legend-dot overdue"></i>Overdue <b>—</b></p></div></div>
-                    <p class="module-note">Milestone tracking will be available when your project is connected.</p>
+                    <div class="progress-legend"><p><i class="legend-dot completed"></i>Completed <b>{{ milestone_completed_count }}</b></p><p><i class="legend-dot upcoming"></i>Upcoming <b>{{ milestone_upcoming_count }}</b></p><p><i class="legend-dot overdue"></i>Overdue <b>{{ milestone_overdue_count }}</b></p></div>
+                    <p class="module-note">{{ milestone_completed_count }} of {{ milestone_count }} milestones marked complete. No estimated completion percentage is used.</p><a class="text-link" href="{% url 'deliverables:dashboard' %}">View milestone details →</a>
                 </section>
 
                 <section class="panel deadlines-panel" id="deliverables">
                     <div class="section-heading"><div><h2>Upcoming deadlines</h2><p>Stay ahead of what’s next</p></div><a class="text-link" href="#milestones">View all <span>→</span></a></div>
-                    {% if pending_action_item_count %}<div class="compact-empty"><span class="compact-icon">◷</span><div><b>{{ pending_action_item_count }} pending action item{{ pending_action_item_count|pluralize }}</b><p>{{ overdue_action_item_count }} overdue · Tasks assigned in meetings appear here.</p></div></div><a class="text-link" href="{% url 'supervision:dashboard' %}">View action items →</a>{% else %}<div class="compact-empty"><span class="compact-icon">◷</span><div><b>No pending action items</b><p>Tasks assigned during supervision meetings will appear here.</p></div></div>{% endif %}
+                    {% for milestone in upcoming_milestones %}<a class="compact-empty" href="{% url 'deliverables:milestone_detail' milestone.pk %}"><span class="compact-icon">◷</span><div><b>{{ milestone.title }}</b><p>{{ milestone.project.title }} · Due {{ milestone.deadline|date:'M j, Y' }}</p></div></a>{% empty %}<div class="compact-empty"><span class="compact-icon">◷</span><div><b>No upcoming milestones</b><p>Project milestones will appear here when assigned.</p></div></div>{% endfor %}
+                    {% if pending_action_item_count %}<div class="compact-empty"><span class="compact-icon">✓</span><div><b>{{ pending_action_item_count }} pending supervision action item{{ pending_action_item_count|pluralize }}</b><p>{{ overdue_action_item_count }} overdue.</p></div></div><a class="text-link" href="{% url 'supervision:dashboard' %}">View action items →</a>{% endif %}
                 </section>
 
                 <section class="panel activity-panel" id="notifications">
@@ -110,7 +111,7 @@
 
                 <section class="panel quick-panel" id="team">
                     <div class="section-heading"><div><h2>Quick actions</h2><p>Pick up where you need to</p></div></div>
-                    <div class="quick-actions"><a href="{% url 'marketplace:browse' %}" class="quick-action"><span class="quick-icon teal-icon">◇</span><span><b>Browse project ideas</b><small>Find your next challenge</small></span><i>→</i></a><a href="{% url 'teams:my_team' %}" class="quick-action"><span class="quick-icon amber-icon">♧</span><span><b>{% if team_summary %}View your team{% else %}Create or join a team{% endif %}</b><small>{% if team_summary %}{{ team_member_count }} active member{{ team_member_count|pluralize }}{% else %}Start collaborating with classmates{% endif %}</small></span><i>→</i></a><a href="#deliverables" class="quick-action disabled-action" aria-disabled="true"><span class="quick-icon navy-icon">⇧</span><span><b>Upload a deliverable</b><small>Available after project assignment</small></span><i>→</i></a></div>
+                    <div class="quick-actions"><a href="{% url 'marketplace:browse' %}" class="quick-action"><span class="quick-icon teal-icon">◇</span><span><b>Browse project ideas</b><small>Find your next challenge</small></span><i>→</i></a><a href="{% url 'teams:my_team' %}" class="quick-action"><span class="quick-icon amber-icon">♧</span><span><b>{% if team_summary %}View your team{% else %}Create or join a team{% endif %}</b><small>{% if team_summary %}{{ team_member_count }} active member{{ team_member_count|pluralize }}{% else %}Start collaborating with classmates{% endif %}</small></span><i>→</i></a><a href="{% url 'deliverables:dashboard' %}" class="quick-action"><span class="quick-icon navy-icon">⇧</span><span><b>View milestones and submissions</b><small>Track deadlines and review feedback</small></span><i>→</i></a></div>
                 </section>
             </div>
             <footer class="page-footer"><span>© 2026 CapstoneHub</span><span>Made for the work that moves you forward.</span></footer>

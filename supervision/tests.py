@@ -1,8 +1,9 @@
 from datetime import date, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.utils import timezone
+from django.urls import reverse
 
 from accounts.models import User
 from marketplace.models import ProblemStatement, ProjectApplication, ProjectCategory
@@ -62,6 +63,16 @@ class SupervisionServiceTests(TestCase):
             starts_at=timezone.now() + timedelta(days=1),
             mode=SupervisionMeeting.Mode.ONLINE,
             meeting_link="https://meet.example.edu/project",
+        )
+
+    def action_item(self, assignment):
+        meeting = self.meeting(assignment=assignment)
+        return services.create_action_item(
+            meeting_id=meeting.pk,
+            faculty=self.faculty,
+            assigned_student=self.student,
+            title="Prepare a prototype",
+            due_date=date.today() + timedelta(days=5),
         )
 
     def test_coordinator_assigns_faculty_to_accepted_application(self):
@@ -202,6 +213,56 @@ class SupervisionServiceTests(TestCase):
         self.assertIsNotNone(completed.completed_at)
         self.assertFalse(completed.is_overdue)
 
+    def test_active_assigned_faculty_can_update_action_item(self):
+        assignment = self.assign()
+        item = self.action_item(assignment)
+        updated = services.update_action_item(
+            action_item_id=item.pk,
+            actor=self.faculty,
+            status=MeetingActionItem.Status.IN_PROGRESS,
+        )
+        self.assertEqual(updated.status, MeetingActionItem.Status.IN_PROGRESS)
+
+    def test_completed_assignment_faculty_cannot_update_action_item(self):
+        assignment = self.assign()
+        item = self.action_item(assignment)
+        services.close_assignment(
+            assignment_id=assignment.pk,
+            coordinator=self.coordinator,
+            status=FacultyAssignment.Status.COMPLETED,
+        )
+        with self.assertRaises(PermissionDenied):
+            services.update_action_item(
+                action_item_id=item.pk,
+                actor=self.faculty,
+                status=MeetingActionItem.Status.IN_PROGRESS,
+            )
+
+    def test_cancelled_assignment_faculty_cannot_update_action_item(self):
+        assignment = self.assign()
+        item = self.action_item(assignment)
+        services.close_assignment(
+            assignment_id=assignment.pk,
+            coordinator=self.coordinator,
+            status=FacultyAssignment.Status.CANCELLED,
+        )
+        with self.assertRaises(PermissionDenied):
+            services.update_action_item(
+                action_item_id=item.pk,
+                actor=self.faculty,
+                status=MeetingActionItem.Status.IN_PROGRESS,
+            )
+
+    def test_unassigned_faculty_cannot_update_another_facultys_action_item(self):
+        assignment = self.assign()
+        item = self.action_item(assignment)
+        with self.assertRaises(PermissionDenied):
+            services.update_action_item(
+                action_item_id=item.pk,
+                actor=self.other_faculty,
+                status=MeetingActionItem.Status.IN_PROGRESS,
+            )
+
     def test_students_cannot_update_another_students_action_item(self):
         meeting = self.meeting()
         item = services.create_action_item(
@@ -216,6 +277,37 @@ class SupervisionServiceTests(TestCase):
                 action_item_id=item.pk,
                 actor=self.other_student,
                 status=MeetingActionItem.Status.COMPLETED,
+            )
+
+    def test_student_cannot_reopen_or_regress_completed_action_item(self):
+        item = services.create_action_item(
+            meeting_id=self.meeting().pk,
+            faculty=self.faculty,
+            assigned_student=self.student,
+            title="Finish the prototype",
+            due_date=date.today() + timedelta(days=2),
+        )
+        services.update_action_item(
+            action_item_id=item.pk,
+            actor=self.student,
+            status=MeetingActionItem.Status.IN_PROGRESS,
+        )
+        with self.assertRaises(PermissionDenied):
+            services.update_action_item(
+                action_item_id=item.pk,
+                actor=self.student,
+                status=MeetingActionItem.Status.PENDING,
+            )
+        services.update_action_item(
+            action_item_id=item.pk,
+            actor=self.student,
+            status=MeetingActionItem.Status.COMPLETED,
+        )
+        with self.assertRaises(PermissionDenied):
+            services.update_action_item(
+                action_item_id=item.pk,
+                actor=self.student,
+                status=MeetingActionItem.Status.IN_PROGRESS,
             )
 
     def test_other_project_members_cannot_be_assigned_action_items(self):
@@ -239,3 +331,58 @@ class SupervisionServiceTests(TestCase):
         meeting = self.meeting(assignment=assignment)
         self.assertEqual(list(services.meetings_for_user(user=self.student)), [meeting])
         self.assertEqual(list(services.meetings_for_user(user=self.faculty)), [meeting])
+
+    def test_role_dashboards_render_with_scoped_supervision_data(self):
+        self.assign()
+        for user in (self.student, self.faculty, self.coordinator):
+            with self.subTest(role=user.role):
+                client = Client()
+                client.force_login(user)
+                response = client.get(reverse("supervision:dashboard"))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "Supervision workspace")
+
+    def test_sponsor_is_denied_supervision_dashboard(self):
+        client = Client()
+        client.force_login(self.sponsor)
+        response = client.get(reverse("supervision:dashboard"))
+        self.assertEqual(response.status_code, 403)
+
+    def test_coordinator_can_assign_from_dashboard_form(self):
+        client = Client()
+        client.force_login(self.coordinator)
+        response = client.post(
+            reverse("supervision:assign"),
+            {"application": self.application.pk, "faculty": self.faculty.pk},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(FacultyAssignment.objects.filter(application=self.application, faculty=self.faculty).exists())
+
+    def test_student_meeting_detail_is_scoped_to_their_team(self):
+        meeting = self.meeting()
+        outsider = User.objects.create_user("outsider2", password="test-pass", role="STUDENT")
+        client = Client()
+        client.force_login(outsider)
+        response = client.get(reverse("supervision:meeting_detail", args=[meeting.pk]))
+        self.assertEqual(response.status_code, 404)
+
+    def test_student_cannot_post_meeting_notes(self):
+        meeting = self.meeting()
+        client = Client()
+        client.force_login(self.student)
+        response = client.post(
+            reverse("supervision:add_note", args=[meeting.pk]),
+            {"discussion_summary": "Should not be accepted"},
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(MeetingNote.objects.count(), 0)
+
+    def test_student_dashboard_shows_real_supervisor_and_meeting(self):
+        assignment = self.assign()
+        self.meeting(assignment=assignment)
+        client = Client()
+        client.force_login(self.student)
+        response = client.get(reverse("accounts:student_dashboard"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Active supervisor")
+        self.assertContains(response, "Project planning")

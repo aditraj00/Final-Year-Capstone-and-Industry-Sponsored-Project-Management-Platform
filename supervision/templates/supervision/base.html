@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="{% static 'supervision/css/supervision.css' %}">
 </head>
 <body>
-<header class="supervision-topbar"><a class="brand" href="{% url 'accounts:dashboard' %}"><span class="brand-mark">C</span> Capstone<span>Hub</span></a><nav aria-label="Workspace"><a href="{% url 'accounts:dashboard' %}">Dashboard</a>{% if request.user.role == 'STUDENT' %}<a href="{% url 'teams:my_team' %}">My team</a>{% endif %}<a class="active" href="{% url 'supervision:dashboard' %}">Supervision</a><form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button type="submit">Sign out</button></form></nav></header>
+<header class="supervision-topbar"><a class="brand" href="{% url 'supervision:dashboard' %}"><span class="brand-mark">C</span> Capstone<span>Hub</span></a><nav aria-label="Workspace">{% if request.user.role == 'STUDENT' %}<a href="{% url 'accounts:student_dashboard' %}">Dashboard</a><a href="{% url 'teams:my_team' %}">My team</a>{% elif request.user.role == 'FACULTY' %}<a href="{% url 'accounts:faculty_dashboard' %}">Dashboard</a>{% else %}<a href="{% url 'accounts:coordinator_dashboard' %}">Dashboard</a>{% endif %}<a class="active" href="{% url 'supervision:dashboard' %}">Supervision</a><form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button type="submit">Sign out</button></form></nav></header>
 <main class="page-shell">
     {% if messages %}<div class="messages" role="status">{% for message in messages %}<p class="message {{ message.tags }}">{{ message }}</p>{% endfor %}</div>{% endif %}
     {% block content %}{% endblock %}

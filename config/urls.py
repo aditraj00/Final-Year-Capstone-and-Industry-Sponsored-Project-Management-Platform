@@ -22,5 +22,9 @@ urlpatterns = [
     path('teams/', include('teams.urls')),
     path('marketplace/', include('marketplace.urls')),
     path('supervision/', include('supervision.urls')),
+    path('deliverables/', include('deliverables.urls')),
+    path('evaluation/', include('evaluation.urls')),
+    path('sponsors/', include('sponsors.urls')),
+    path('reports/', include('reporting.urls')),
     path('', include('accounts.urls')),
 ]

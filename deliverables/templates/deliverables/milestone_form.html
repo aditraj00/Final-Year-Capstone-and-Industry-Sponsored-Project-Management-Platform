@@ -1,0 +1,6 @@
+{% extends 'deliverables/base.html' %}
+{% block title %}Create milestone{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'deliverables:dashboard' %}">← Milestones</a><section class="page-heading"><div><p class="eyebrow">PROJECT PLANNING</p><h1>Create a milestone</h1><p>Milestones must be attached to an accepted project application.</p></div></section>
+<section class="panel form-panel"><form method="post" novalidate>{% csrf_token %}{% for field in form %}<div class="form-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<small class="field-error">{{ field.errors|join:', ' }}</small>{% endif %}</div>{% endfor %}<div class="form-actions"><button class="button primary" type="submit">Create milestone</button><a class="button quiet" href="{% url 'deliverables:dashboard' %}">Cancel</a></div></form></section>
+{% endblock %}

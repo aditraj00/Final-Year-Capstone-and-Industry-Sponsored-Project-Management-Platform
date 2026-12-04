@@ -116,6 +116,8 @@ def role_dashboard(request, role):
         from marketplace.models import ProjectApplication
         from supervision import services as supervision_services
         from supervision.models import FacultyAssignment, MeetingActionItem, SupervisionMeeting
+        from deliverables import services as deliverable_services
+        from deliverables.models import Deliverable, ProjectMilestone
 
         membership = (
             TeamMember.objects.filter(user=request.user, is_active=True)
@@ -135,6 +137,8 @@ def role_dashboard(request, role):
             starts_at__gte=now(),
         ).select_related("assignment", "assignment__faculty").first()
         action_items = supervision_services.action_items_for_user(user=request.user)
+        milestones = deliverable_services.milestones_for_user(user=request.user)
+        deliverables = deliverable_services.deliverables_for_user(user=request.user)
         application_pending_count = applications.filter(
             status__in=(ProjectApplication.Status.SUBMITTED, ProjectApplication.Status.UNDER_REVIEW)
         ).count()
@@ -151,6 +155,7 @@ def role_dashboard(request, role):
                 "application_count": applications.count(),
                 "application_pending_count": application_pending_count,
                 "application_accepted_count": application_accepted_count,
+                "accepted_application": applications.filter(status=ProjectApplication.Status.ACCEPTED).select_related("project").first(),
                 "recent_applications": applications.order_by("-updated_at", "-pk")[:4],
                 "supervision_assignment": primary_assignment,
                 "next_supervision_meeting": next_meeting,
@@ -161,11 +166,77 @@ def role_dashboard(request, role):
                     1 for item in action_items.exclude(status=MeetingActionItem.Status.COMPLETED)
                     if item.is_overdue
                 ),
+                "milestone_count": milestones.count(),
+                "milestone_completed_count": milestones.filter(status=ProjectMilestone.Status.COMPLETED).count(),
+                "milestone_upcoming_count": milestones.filter(
+                    status__in=(ProjectMilestone.Status.PENDING, ProjectMilestone.Status.IN_PROGRESS),
+                    deadline__gte=localdate(),
+                ).count(),
+                "milestone_overdue_count": milestones.filter(
+                    status__in=(ProjectMilestone.Status.PENDING, ProjectMilestone.Status.IN_PROGRESS),
+                    deadline__lt=localdate(),
+                ).count(),
+                "pending_deliverable_count": deliverables.filter(
+                    status__in=(Deliverable.Status.SUBMITTED, Deliverable.Status.REVISION_REQUESTED)
+                ).count(),
+                "upcoming_milestones": milestones.filter(
+                    status__in=(ProjectMilestone.Status.PENDING, ProjectMilestone.Status.IN_PROGRESS),
+                    deadline__gte=localdate(),
+                ).order_by("deadline", "sequence")[:3],
             },
         )
 
     from marketplace.application_services import reviewable_applications
     from marketplace.models import ProjectApplication
+
+    if role == "EXAMINER":
+        return redirect("evaluation:dashboard")
+    if role == "SPONSOR":
+        applications = reviewable_applications(viewer=request.user)
+        return render(request, "accounts/dashboard_placeholder.html", {
+            "role_label": request.user.get_role_display(),
+            "application_total": applications.count(),
+            "application_pending": applications.filter(status__in=(ProjectApplication.Status.SUBMITTED, ProjectApplication.Status.UNDER_REVIEW)).count(),
+            "application_accepted": applications.filter(status=ProjectApplication.Status.ACCEPTED).count(),
+        })
+
+    if role == "FACULTY":
+        from supervision import services as supervision_services
+        from supervision.models import FacultyAssignment, MeetingActionItem, SupervisionMeeting
+        from deliverables import services as deliverable_services
+        from deliverables.models import Deliverable
+
+        assignments = supervision_services.assignments_for_user(user=request.user)
+        active_assignments = assignments.filter(status=FacultyAssignment.Status.ACTIVE)
+        meetings = supervision_services.meetings_for_user(user=request.user)
+        deliverables = deliverable_services.deliverables_for_user(user=request.user)
+        action_items = supervision_services.action_items_for_user(user=request.user)
+        faculty_applications = reviewable_applications(viewer=request.user)
+        upcoming_meetings = meetings.filter(status=SupervisionMeeting.Status.SCHEDULED, starts_at__gte=now()).order_by("starts_at")
+        pending_reviews = deliverables.filter(status__in=(Deliverable.Status.SUBMITTED, Deliverable.Status.REVISION_REQUESTED))
+        return render(request, "accounts/dashboard/faculty_dashboard.html", {
+            "role_label": request.user.get_role_display(),
+            "assigned_teams": active_assignments.select_related("team", "project", "application"),
+            "active_project_count": active_assignments.values("project_id").distinct().count(),
+            "upcoming_meetings": upcoming_meetings[:5],
+            "upcoming_meeting_count": upcoming_meetings.count(),
+            "pending_reviews": pending_reviews.select_related("milestone", "milestone__project", "team").order_by("submitted_at"),
+            "pending_review_count": pending_reviews.count(),
+            "outstanding_action_items": action_items.exclude(status=MeetingActionItem.Status.COMPLETED).select_related("meeting", "assigned_student").order_by("due_date"),
+            "outstanding_action_count": action_items.exclude(status=MeetingActionItem.Status.COMPLETED).count(),
+            "application_total": faculty_applications.count(),
+            "application_pending": faculty_applications.filter(status__in=(ProjectApplication.Status.SUBMITTED, ProjectApplication.Status.UNDER_REVIEW)).count(),
+            "application_accepted": faculty_applications.filter(status=ProjectApplication.Status.ACCEPTED).count(),
+        })
+
+    if role == "SPONSOR":
+        applications = reviewable_applications(viewer=request.user)
+        return render(request, "accounts/dashboard_placeholder.html", {
+            "role_label": request.user.get_role_display(),
+            "application_total": applications.count(),
+            "application_pending": applications.filter(status__in=(ProjectApplication.Status.SUBMITTED, ProjectApplication.Status.UNDER_REVIEW)).count(),
+            "application_accepted": applications.filter(status=ProjectApplication.Status.ACCEPTED).count(),
+        })
 
     if role in {"FACULTY", "SPONSOR"}:
         applications = reviewable_applications(viewer=request.user)

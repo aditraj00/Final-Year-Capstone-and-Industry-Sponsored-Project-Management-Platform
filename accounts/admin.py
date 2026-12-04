@@ -10,7 +10,7 @@ class CustomUserAdmin(UserAdmin):
 
     fieldsets = UserAdmin.fieldsets + (
         ('Additional Information', {
-            'fields': ('role',)
+            'fields': ('role', 'department')
         }),
     )
 
@@ -20,6 +20,7 @@ class CustomUserAdmin(UserAdmin):
         'first_name',
         'last_name',
         'role',
+        'department',
         'is_staff',
     )
 

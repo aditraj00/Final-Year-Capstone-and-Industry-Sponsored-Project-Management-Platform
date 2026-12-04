@@ -20,6 +20,8 @@ class User(AbstractUser):
         choices=ROLE_CHOICES,
         default='STUDENT'
     )
+    # Optional institutional grouping used for coordinator analytics.
+    department = models.CharField(max_length=120, blank=True)
 
     def __str__(self):
         return f"{self.username} - {self.role}"

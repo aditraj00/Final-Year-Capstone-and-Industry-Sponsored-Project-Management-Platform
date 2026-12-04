@@ -149,9 +149,13 @@ def update_action_item(*, action_item_id, actor, status, completion_note=""):
     ).get(pk=action_item_id)
     if status not in MeetingActionItem.Status.values:
         raise ValidationError({"status": "Choose a valid action-item status."})
+    if not actor or not getattr(actor, "is_authenticated", False):
+        raise PermissionDenied("Sign in to update an action item.")
     assignment = item.meeting.assignment
     is_assignee = getattr(actor, "role", None) == "STUDENT" and item.assigned_student_id == actor.pk
-    is_assigned_faculty = getattr(actor, "role", None) == "FACULTY" and assignment.faculty_id == actor.pk
+    is_assigned_faculty = getattr(actor, "role", None) == "FACULTY"
+    if is_assigned_faculty:
+        _require_assigned_faculty(assignment, actor)
     is_coordinator = getattr(actor, "role", None) == "COORDINATOR"
     if not (is_assignee or is_assigned_faculty or is_coordinator):
         raise PermissionDenied("You cannot update this action item.")
@@ -161,6 +165,21 @@ def update_action_item(*, action_item_id, actor, status, completion_note=""):
         MeetingActionItem.Status.COMPLETED,
     }:
         raise PermissionDenied("Students can update only their own action-item progress.")
+    if is_assignee:
+        allowed_student_transitions = {
+            MeetingActionItem.Status.PENDING: {
+                MeetingActionItem.Status.PENDING,
+                MeetingActionItem.Status.IN_PROGRESS,
+                MeetingActionItem.Status.COMPLETED,
+            },
+            MeetingActionItem.Status.IN_PROGRESS: {
+                MeetingActionItem.Status.IN_PROGRESS,
+                MeetingActionItem.Status.COMPLETED,
+            },
+            MeetingActionItem.Status.COMPLETED: {MeetingActionItem.Status.COMPLETED},
+        }
+        if status not in allowed_student_transitions[item.status]:
+            raise PermissionDenied("Students cannot move an action item back to an earlier status.")
     item.status = status
     item.completion_note = (completion_note or "").strip()
     item.completed_at = timezone.now() if status == MeetingActionItem.Status.COMPLETED else None
